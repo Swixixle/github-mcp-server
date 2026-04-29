@@ -1,5 +1,7 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import * as path from 'node:path';
+import * as os from 'node:os';
 import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
@@ -135,9 +137,18 @@ async function executePendingWrite(
   }
 }
 
+function resolveLogDir(): string {
+  if (process.env.GITHUB_MCP_LOG_DIR) return process.env.GITHUB_MCP_LOG_DIR;
+  const xdg = process.env.XDG_STATE_HOME;
+  const base = xdg && path.isAbsolute(xdg)
+    ? xdg
+    : path.join(os.homedir(), '.local', 'state');
+  return path.join(base, 'github-mcp-server', 'logs');
+}
+
 async function main() {
   const signer = await AuditSigner.fromEnv();
-  const audit = new AuditLogger('./logs', signer);
+  const audit = new AuditLogger(resolveLogDir(), signer);
   const github = new GitHubClient();
   const confirmationManager = new ConfirmationManager();
 
